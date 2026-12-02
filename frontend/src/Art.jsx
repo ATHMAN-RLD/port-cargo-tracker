@@ -164,6 +164,7 @@ const ICON_PATHS = {
   gate: 'M2 7h11v9H2zM13 10h5l3 3v3h-8zM2 16h19',
   logout: 'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',
   anchor: 'M12 7v13M8.5 11h7M5 14a7 7 0 0 0 14 0',
+  map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
 }
 

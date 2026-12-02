@@ -438,6 +438,54 @@ class CallStatusTests(APITestCase):
         self.assertEqual(self.status(), "EXPECTED")
 
 
+class BerthLocationTests(APITestCase):
+    """Berths can have a place on the map, but do not need one."""
+
+    def setUp(self):
+        user = get_user_model().objects.create_user("clerk", password="Pw-12345!")
+        self.client.force_authenticate(user=user)
+        self.vessel, self.berth, self.call, _ = make_world()
+
+    def test_location_is_optional(self):
+        self.berth.full_clean()  # no latitude, no longitude: fine
+        self.assertIsNone(self.berth.latitude)
+
+    def test_valid_location_passes(self):
+        self.berth.latitude = -4.0627
+        self.berth.longitude = 39.6663
+        self.berth.full_clean()
+
+    def test_latitude_out_of_range_is_rejected(self):
+        self.berth.latitude = 95
+        self.berth.longitude = 39.6
+        with self.assertRaises(ValidationError):
+            self.berth.full_clean()
+
+    def test_longitude_out_of_range_is_rejected(self):
+        self.berth.latitude = -4.0
+        self.berth.longitude = 181
+        with self.assertRaises(ValidationError):
+            self.berth.full_clean()
+
+    def test_one_coordinate_alone_is_rejected(self):
+        self.berth.latitude = -4.0627
+        with self.assertRaises(ValidationError):
+            self.berth.full_clean()
+
+    def test_api_returns_the_location(self):
+        self.berth.latitude = -4.0627
+        self.berth.longitude = 39.6663
+        self.berth.save()
+        data = self.client.get("/api/berths/").json()
+        self.assertEqual(data[0]["latitude"], -4.0627)
+        self.assertEqual(data[0]["longitude"], 39.6663)
+
+    def test_api_returns_null_for_a_berth_without_location(self):
+        data = self.client.get("/api/berths/").json()
+        self.assertIsNone(data[0]["latitude"])
+        self.assertIsNone(data[0]["longitude"])
+
+
 class AuthTests(APITestCase):
     """Nobody gets data or makes changes without logging in first."""
 

@@ -971,6 +971,145 @@ tbody tr:hover td {
   clip-path: inset(50%);
 }
 
+/* ---- port map ---- */
+
+.map {
+  height: 460px;
+  margin-top: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  z-index: 0; /* keeps the map under the sticky menu bar */
+}
+
+/* In the dark theme the street map is inverted, so it is dark too. */
+@media (prefers-color-scheme: dark) {
+  .map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+  }
+}
+
+.berth-pin-wrap {
+  background: none;
+  border: 0;
+}
+
+/* The pin is a small label with a pointer underneath. Its bottom centre
+   sits exactly on the berth's position. */
+.berth-pin {
+  position: absolute;
+  display: grid;
+  gap: 0;
+  min-width: 70px;
+  padding: 5px 12px;
+  color: var(--pin-on, #fff);
+  background: var(--pin, #6b7e8c);
+  border: 2px solid #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+  text-align: center;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  transform: translate(-50%, calc(-100% - 8px));
+}
+
+.berth-pin::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  border-top: 8px solid #fff;
+  border-right: 7px solid transparent;
+  border-left: 7px solid transparent;
+  transform: translateX(-50%);
+}
+
+.berth-pin span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.95;
+}
+
+.berth-pin.occupied {
+  --pin: var(--alongside-solid);
+  --pin-on: var(--alongside-on);
+}
+
+.berth-pin.expected {
+  --pin: var(--expected-solid);
+  --pin-on: var(--expected-on);
+}
+
+.berth-pin.free {
+  --pin: var(--departed-solid);
+  --pin-on: var(--departed-on);
+}
+
+.map-popup {
+  display: grid;
+  gap: 2px;
+  min-width: 160px;
+  color: #0f2233;
+}
+
+.popup-line {
+  font-size: 0.85rem;
+}
+
+.popup-state {
+  width: fit-content;
+  padding: 1px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.popup-state.occupied {
+  color: #0b5a45;
+  background: #d6f1e8;
+}
+
+.popup-state.expected {
+  color: #7a5300;
+  background: #fdf0d2;
+}
+
+.popup-state.free {
+  color: #44525c;
+  background: #e4e9ee;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.legend-item::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  background: var(--departed-solid);
+  border-radius: 4px;
+}
+
+.legend-item.occupied::before {
+  background: var(--alongside-solid);
+}
+
+.legend-item.expected::before {
+  background: var(--expected-solid);
+}
+
 /* ---- phones ---- */
 
 @media (max-width: 520px) {
@@ -978,9 +1117,18 @@ tbody tr:hover td {
     display: none; /* the three labels need all the room */
   }
 
+  .tabs {
+    gap: 0;
+  }
+
   .tab {
-    padding-left: 12px;
-    padding-right: 12px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 0.88rem;
+  }
+
+  .map {
+    height: 380px;
   }
 
   .hero-tall h1 {
@@ -996,4 +1144,4 @@ tbody tr:hover td {
   td {
     padding: 10px 12px;
   }
-}  
+} 

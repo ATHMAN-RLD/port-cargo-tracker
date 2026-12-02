@@ -1,6 +1,7 @@
 from math import ceil
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -25,6 +26,25 @@ class Berth(models.Model):
     name = models.CharField(max_length=20, unique=True)  # e.g. "Berth 16"
     length_m = models.DecimalField(max_digits=6, decimal_places=1)
     max_draft_m = models.DecimalField(max_digits=4, decimal_places=1)
+    # Where the berth is on the map. Optional: a berth without a location
+    # simply does not appear on the map page yet.
+    latitude = models.FloatField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+        help_text="Decimal degrees, south is negative. Mombasa is about -4.06.",
+    )
+    longitude = models.FloatField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-180), MaxValueValidator(180)],
+        help_text="Decimal degrees, west is negative. Mombasa is about 39.66.",
+    )
+
+    def clean(self):
+        # A point needs both numbers. One without the other cannot be drawn.
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValidationError("Give both latitude and longitude, or neither.")
 
     def __str__(self):
         return self.name

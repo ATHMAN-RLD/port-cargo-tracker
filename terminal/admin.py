@@ -18,7 +18,7 @@ class VesselAdmin(admin.ModelAdmin):
 
 @admin.register(Berth)
 class BerthAdmin(admin.ModelAdmin):
-    list_display = ("name", "length_m", "max_draft_m")
+    list_display = ("name", "length_m", "max_draft_m", "latitude", "longitude")
 
 
 @admin.register(VesselCall)

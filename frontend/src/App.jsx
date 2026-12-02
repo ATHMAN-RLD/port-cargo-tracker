@@ -5,6 +5,7 @@ import BerthSchedule from './BerthSchedule.jsx'
 import Containers from './Containers.jsx'
 import Gate from './Gate.jsx'
 import Login from './Login.jsx'
+import PortMap from './PortMap.jsx'
 
 // The pages in the menu bar. To add a page later: add a line here
 // and one more case below.
@@ -26,6 +27,12 @@ const PAGES = [
     label: 'Gate',
     icon: 'gate',
     subtitle: 'Release containers to the trucks that collect them.',
+  },
+  {
+    id: 'map',
+    label: 'Port map',
+    icon: 'map',
+    subtitle: 'Where the berths are, and which ones have a vessel alongside.',
   },
 ]
 
@@ -120,6 +127,9 @@ function App() {
             {page === 'gate' && (
               <Gate token={token} onUnauthorized={handleLogout} />
             )}
+            {page === 'map' && (
+              <PortMap token={token} onUnauthorized={handleLogout} />
+            )}
           </>
         ) : (
           <Login onLogin={handleLogin} />
@@ -129,4 +139,4 @@ function App() {
   )
 }
 
-export default App  
+export default App 
