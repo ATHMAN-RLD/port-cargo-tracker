@@ -3,7 +3,9 @@ import { clearToken, getToken, saveToken } from './api.js'
 import { Icon, PortScene } from './Art.jsx'
 import BerthSchedule from './BerthSchedule.jsx'
 import Containers from './Containers.jsx'
+import Footer from './Footer.jsx'
 import Gate from './Gate.jsx'
+import InfoPage from './InfoPages.jsx'
 import Login from './Login.jsx'
 import PortMap from './PortMap.jsx'
 
@@ -40,10 +42,14 @@ function App() {
   // The token is the proof of login. No token means show the login page.
   const [token, setToken] = useState(getToken)
   const [page, setPage] = useState('containers')
+  // null, or 'contact' / 'terms' / 'privacy': a footer page shown instead of
+  // the normal page. It works with or without a login.
+  const [info, setInfo] = useState(null)
 
   function handleLogin(newToken) {
     saveToken(newToken)
     setToken(newToken)
+    setInfo(null)
   }
 
   // useCallback keeps this function the same between renders,
@@ -51,8 +57,19 @@ function App() {
   const handleLogout = useCallback(() => {
     clearToken()
     setToken(null)
+    setInfo(null)
     setPage('containers') // the next person to log in starts on the first page
   }, [])
+
+  function openTab(id) {
+    setInfo(null) // choosing a tab always leaves the footer pages
+    setPage(id)
+  }
+
+  function openInfo(id) {
+    setInfo(id)
+    window.scrollTo(0, 0) // the link is at the bottom, the page starts at the top
+  }
 
   const currentPage = PAGES.find((item) => item.id === page)
 
@@ -90,24 +107,29 @@ function App() {
       {token && (
         <div className="tabbar">
           <nav className="wrap tabs" aria-label="Main">
-            {PAGES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={item.id === page ? 'tab active' : 'tab'}
-                aria-current={item.id === page ? 'page' : undefined}
-                onClick={() => setPage(item.id)}
-              >
-                <Icon name={item.icon} />
-                {item.label}
-              </button>
-            ))}
+            {PAGES.map((item) => {
+              const active = item.id === page && info === null
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={active ? 'tab active' : 'tab'}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => openTab(item.id)}
+                >
+                  <Icon name={item.icon} />
+                  {item.label}
+                </button>
+              )
+            })}
           </nav>
         </div>
       )}
 
       <main className={token ? 'wrap' : 'wrap over-hero'}>
-        {token ? (
+        {info !== null ? (
+          <InfoPage id={info} onBack={() => setInfo(null)} />
+        ) : token ? (
           <>
             <div className="page-head">
               <span className="page-icon">
@@ -135,6 +157,8 @@ function App() {
           <Login onLogin={handleLogin} />
         )}
       </main>
+
+      <Footer current={info} onOpen={openInfo} />
     </div>
   )
 }
