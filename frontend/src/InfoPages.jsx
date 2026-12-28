@@ -5,7 +5,7 @@
 // templates for a portfolio project. They are not legal advice, so have them
 // checked before a real company relies on them.
 
-const CONTACT_EMAIL = 'your-email@example.com'
+const CONTACT_EMAIL = 'omaimuta@gmail.com.com'
 const OWNER = 'Omari'
 const UPDATED = 'December 2026'
 

@@ -1,0 +1,152 @@
+/* Styles for the sectioned booking list on the Berth schedule page:
+   the search box, the filter chips, the jump menu and the three sections.
+   It uses the colour variables from index.css, so light and dark both work. */
+
+.sched-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sched-toolbar {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.sched-toolbar input[type='search'] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sched-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sched-group-label {
+  min-width: 56px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.sched-chip {
+  min-height: 36px;
+  padding: 4px 14px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: none;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.sched-chip:hover {
+  border-color: var(--accent);
+}
+
+.sched-chip[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.sched-clear {
+  padding: 4px 6px;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sched-summary {
+  margin: 12px 2px 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sched-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.sched-count {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 6px;
+  padding: 0 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text);
+  background: var(--line);
+  border-radius: 999px;
+}
+
+.sched-chip[aria-pressed='true'] .sched-count {
+  color: var(--text);
+}
+
+.sched-section {
+  margin-top: 28px;
+  scroll-margin-top: 12px;
+}
+
+.sched-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+  padding-left: 12px;
+  border-left: 4px solid var(--muted);
+}
+
+.sched-section.expected .sched-section-head {
+  border-left-color: #d99a1c;
+}
+
+.sched-section.alongside .sched-section-head {
+  border-left-color: var(--accent);
+}
+
+.sched-section-head h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sched-section-head .hint {
+  margin: 0;
+}
+
+.sched-empty {
+  margin: 0;
+  padding: 18px 16px;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.sched-more {
+  margin-top: 10px;
+}  
