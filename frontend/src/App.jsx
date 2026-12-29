@@ -7,7 +7,7 @@ import Footer from './Footer.jsx'
 import Gate from './Gate.jsx'
 import InfoPage from './InfoPages.jsx'
 import Login from './Login.jsx'
-import { Gallery, HeroScene, PageStrip } from './Photo.jsx'
+import { Gallery, HeroScene, PageBackdrop, PageStrip } from './Photo.jsx'
 import PortMap from './PortMap.jsx'
 
 // The pages in the menu bar. To add a page later: add a line here
@@ -76,6 +76,7 @@ function App() {
 
   return (
     <div className="app">
+      <PageBackdrop />
       {/* The banner: a sky, a ship and a crane, with the app's name on top. */}
       <header className={token ? 'hero' : 'hero hero-tall'}>
         <div className="wrap hero-inner">
@@ -132,7 +133,7 @@ function App() {
         {info !== null ? (
           <InfoPage id={info} onBack={() => setInfo(null)} />
         ) : token ? (
-          <>
+          <div className="content-panel">
             <PageStrip key={page} slot={page} />
             <div className="page-head">
               <span className="page-icon">
@@ -155,7 +156,7 @@ function App() {
             {page === 'map' && (
               <PortMap token={token} onUnauthorized={handleLogout} />
             )}
-          </>
+          </div>
         ) : (
           <Login onLogin={handleLogin} />
         )}

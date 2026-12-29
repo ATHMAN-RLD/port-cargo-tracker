@@ -211,4 +211,54 @@
   .side-photo {
     min-height: 140px;
   }
+}
+
+/* ---- a faint picture behind the whole page ----
+   It is fixed to the window (it does not scroll) and sits behind
+   everything. A layer of the page colour on top can fade it:
+   --backdrop-fade: 0 shows the photo at full strength (as now),
+   0.3 softens it a little, 1 hides it completely. */
+
+:root {
+  --backdrop-fade: 0;
+}
+
+.page-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--bg);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  pointer-events: none;
+}
+
+.page-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: var(--backdrop-fade);
+}
+
+/* ---- the frosted panel behind the page content ----
+   With a clear photo behind, the headings and notes that sit straight on
+   the page (not inside a white card) would be hard to read. This panel
+   puts a soft, blurred layer of the page colour behind them. To go back to
+   no panel, delete this block. */
+
+.content-panel {
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 18px;
+  backdrop-filter: blur(10px);
+}
+
+@media (max-width: 520px) {
+  .content-panel {
+    padding: 14px;
+    border-radius: 14px;
+  }
 } 

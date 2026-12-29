@@ -93,6 +93,20 @@ export function HeroScene({ children }) {
   )
 }
 
+// A faint picture fixed behind the whole page, so the space around the
+// cards is not plain. It stays still while the page scrolls.
+export function PageBackdrop() {
+  const url = usePhoto('backdrop')
+  if (!url) return null
+  return (
+    <div
+      className="page-backdrop"
+      style={{ backgroundImage: `url("${url}")` }}
+      aria-hidden="true"
+    />
+  )
+}
+
 // A tall picture that sits beside a form, filling the space next to it.
 // It is used inside a .form-row (see photos.css). Without a photo it
 // renders nothing, and the form simply stays on its own.

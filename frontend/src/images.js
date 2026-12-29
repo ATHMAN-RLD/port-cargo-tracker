@@ -33,6 +33,9 @@ export const PHOTOS = {
   gallery2: { file: 'gallery2', caption: '', credit: '' },
   gallery3: { file: 'gallery3', caption: '', credit: '' },
 
+  // a faint picture behind the whole page, so the empty areas are not plain
+  backdrop: { file: 'ocean', credit: '' },
+
   // the picture behind the footer (a dark photo works best)
   footer: { file: 'night', credit: '' },
-}
+} 
