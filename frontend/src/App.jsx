@@ -7,7 +7,7 @@ import Footer from './Footer.jsx'
 import Gate from './Gate.jsx'
 import InfoPage from './InfoPages.jsx'
 import Login from './Login.jsx'
-import { Gallery, HeroScene, PageBackdrop, PageStrip } from './Photo.jsx'
+import { BesideForm, Gallery, HeroScene, PageBackdrop, PageStrip } from './Photo.jsx'
 import PortMap from './PortMap.jsx'
 
 // The pages in the menu bar. To add a page later: add a line here
@@ -151,7 +151,9 @@ function App() {
               <BerthSchedule token={token} onUnauthorized={handleLogout} />
             )}
             {page === 'gate' && (
-              <Gate token={token} onUnauthorized={handleLogout} />
+              <BesideForm slot="gateSide">
+                <Gate token={token} onUnauthorized={handleLogout} />
+              </BesideForm>
             )}
             {page === 'map' && (
               <PortMap token={token} onUnauthorized={handleLogout} />

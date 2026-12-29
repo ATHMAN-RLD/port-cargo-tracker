@@ -27,6 +27,9 @@ export const PHOTOS = {
   // the picture beside the Book a berth form (Berth schedule page)
   berthSide: { file: 'ocean', credit: '' },
 
+  // the picture beside the Gate out form (Gate page)
+  gateSide: { file: 'gallery4', credit: '' },
+
   // up to three photos in a row between the page and the footer.
   // "caption" is the short label written on the photo (leave '' for none).
   gallery1: { file: 'berth', caption: 'Berths', credit: '' },

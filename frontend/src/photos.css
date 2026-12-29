@@ -261,4 +261,50 @@
     padding: 14px;
     border-radius: 14px;
   }
+}
+
+/* ---- a picture beside the Gate form ----
+   The Gate page is not edited. The wrapper (.beside-form) measures its own
+   width, and the form card draws a picture in the space to its right:
+   it starts 20px after the card and runs to the edge of the page, and
+   it is as tall as the card. (The 1px numbers allow for the card's border.) */
+
+.beside-form {
+  container-type: inline-size;
+}
+
+.beside-form .form-card {
+  position: relative;
+}
+
+.beside-form .form-card::after {
+  content: '';
+  box-sizing: border-box;
+  position: absolute;
+  top: -1px; /* -1px and +21px: the card has a 1px border */
+  bottom: -1px;
+  left: calc(100% + 21px);
+  width: calc(100cqw - 100% - 22px);
+  background-color: var(--surface-2);
+  background-image: var(--beside-photo);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+/* too narrow to sit beside the form: no picture */
+@container (max-width: 820px) {
+  .beside-form .form-card::after {
+    display: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .beside-form .form-card::after {
+    filter: brightness(0.85);
+  }
 } 

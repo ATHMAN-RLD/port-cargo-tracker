@@ -122,6 +122,20 @@ export function SidePhoto({ slot }) {
   )
 }
 
+// Wraps a page whose form leaves a blank space on its right (the Gate page).
+// With a photo, the form gets a picture drawn beside it, filling that
+// space (see .beside-form in photos.css). The page itself is not changed:
+// it does not know the picture is there. Without a photo, it adds nothing.
+export function BesideForm({ slot, children }) {
+  const url = usePhoto(slot)
+  if (!url) return children
+  return (
+    <div className="beside-form" style={{ '--beside-photo': `url("${url}")` }}>
+      {children}
+    </div>
+  )
+}
+
 // Up to three photos in a row between the page and the footer. Photos that
 // are not in the folder are left out; with none, nothing is shown.
 export function Gallery() {
