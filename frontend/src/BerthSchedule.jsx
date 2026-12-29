@@ -3,6 +3,7 @@ import { apiGet, apiPost, errorMessages } from './api.js'
 import BookingForm from './BookingForm.jsx'
 import Stats from './Stats.jsx'
 import { formatTime } from './format.js'
+import { SidePhoto } from './Photo.jsx'
 import './schedule.css'
 
 const HOUR = 60 * 60 * 1000
@@ -560,13 +561,18 @@ function BerthSchedule({ token, onUnauthorized }) {
         </p>
       )}
 
-      <BookingForm
-        token={token}
-        vessels={data.vessels}
-        berths={data.berths}
-        onUnauthorized={onUnauthorized}
-        onChanged={reload}
-      />
+      {/* The form on the left, and a photo filling the space on its right
+          (if public/images has the berthSide picture). */}
+      <div className="form-row">
+        <BookingForm
+          token={token}
+          vessels={data.vessels}
+          berths={data.berths}
+          onUnauthorized={onUnauthorized}
+          onChanged={reload}
+        />
+        <SidePhoto slot="berthSide" />
+      </div>
 
       {hasBookings && (
         <Bookings

@@ -1,10 +1,11 @@
-import { photoCredits } from './Photo.jsx'
+import { photoCredits, usePhoto } from './Photo.jsx'
 import './footer.css'
 
 // The strip at the bottom of every page. The three links do not go to other
 // web addresses: they ask the app to show a page (see InfoPages.jsx).
 function Footer({ current, onOpen }) {
   const credits = photoCredits()
+  const backdrop = usePhoto('footer')
   const links = [
     { id: 'contact', label: 'Contact' },
     { id: 'terms', label: 'Terms of use' },
@@ -12,7 +13,10 @@ function Footer({ current, onOpen }) {
   ]
 
   return (
-    <footer className="site-footer">
+    <footer
+      className={backdrop ? 'site-footer has-photo' : 'site-footer'}
+      style={backdrop ? { backgroundImage: `url("${backdrop}")` } : undefined}
+    >
       <div className="wrap footer-inner">
         <div className="footer-brand">
           <strong>Mombasa Port Cargo Tracker</strong>
@@ -46,4 +50,4 @@ function Footer({ current, onOpen }) {
   )
 }
 
-export default Footer  
+export default Footer 

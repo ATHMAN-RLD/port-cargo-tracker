@@ -93,6 +93,49 @@ export function HeroScene({ children }) {
   )
 }
 
+// A tall picture that sits beside a form, filling the space next to it.
+// It is used inside a .form-row (see photos.css). Without a photo it
+// renders nothing, and the form simply stays on its own.
+export function SidePhoto({ slot }) {
+  const url = usePhoto(slot)
+  if (!url) return null
+  return (
+    <div
+      className="side-photo"
+      style={{ backgroundImage: `url("${url}")` }}
+      aria-hidden="true"
+    />
+  )
+}
+
+// Up to three photos in a row between the page and the footer. Photos that
+// are not in the folder are left out; with none, nothing is shown.
+export function Gallery() {
+  const first = usePhoto('gallery1')
+  const second = usePhoto('gallery2')
+  const third = usePhoto('gallery3')
+  const tiles = [
+    ['gallery1', first],
+    ['gallery2', second],
+    ['gallery3', third],
+  ].filter(([, url]) => url)
+  if (tiles.length === 0) return null
+
+  return (
+    <section className="wrap gallery" aria-label="Photos of the port">
+      {tiles.map(([slot, url]) => (
+        <div
+          key={slot}
+          className="gallery-tile"
+          style={{ backgroundImage: `url("${url}")` }}
+        >
+          {PHOTOS[slot].caption && <span>{PHOTOS[slot].caption}</span>}
+        </div>
+      ))}
+    </section>
+  )
+}
+
 // The credits for the photos that have one, for the footer.
 export function photoCredits() {
   return Object.values(PHOTOS)

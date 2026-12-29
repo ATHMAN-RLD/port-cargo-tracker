@@ -1,13 +1,10 @@
 // The photos used on the site, in one place.
 //
 // How to add a photo:
-//   1. Put the picture in  frontend/public/images/  (all lowercase).
-//   2. Write its name below WITHOUT the ending:
-//        the file port.jpg   ->   file: 'port'
-//        the file ship.png   ->   file: 'ship'
-//      The ending can be .jpg, .jpeg, .png, .webp or .avif: the site
-//      finds it by itself.
-//   3. If the photo's licence asks for a credit, write it in "credit".
+//   1. Put the picture in  frontend/public/images/  using the name below.
+//      The extension can be .jpg, .jpeg, .png, .webp or .avif: the site
+//      finds it by itself. (port.jpg, ship.png and so on.)
+//   2. If the photo's licence asks for a credit, write it in "credit".
 //      It then appears in the footer under "Photos".
 //
 // A slot with no picture in the folder simply stays as it was:
@@ -26,4 +23,16 @@ export const PHOTOS = {
   berths: { file: 'ocean', credit: '' },
   gate: { file: 'truck', credit: '' },
   map: { file: 'port-aerial', credit: '' },
-} 
+
+  // the picture beside the Book a berth form (Berth schedule page)
+  berthSide: { file: 'ocean', credit: '' },
+
+  // up to three photos in a row between the page and the footer.
+  // "caption" is the short label written on the photo (leave '' for none).
+  gallery1: { file: 'berth', caption: 'Berths', credit: '' },
+  gallery2: { file: 'gallery2', caption: '', credit: '' },
+  gallery3: { file: 'gallery3', caption: '', credit: '' },
+
+  // the picture behind the footer (a dark photo works best)
+  footer: { file: 'night', credit: '' },
+}

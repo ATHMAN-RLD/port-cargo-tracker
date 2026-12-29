@@ -7,7 +7,7 @@ import Footer from './Footer.jsx'
 import Gate from './Gate.jsx'
 import InfoPage from './InfoPages.jsx'
 import Login from './Login.jsx'
-import { HeroScene, PageStrip } from './Photo.jsx'
+import { Gallery, HeroScene, PageStrip } from './Photo.jsx'
 import PortMap from './PortMap.jsx'
 
 // The pages in the menu bar. To add a page later: add a line here
@@ -161,9 +161,11 @@ function App() {
         )}
       </main>
 
+      {token && info === null && <Gallery />}
+
       <Footer current={info} onOpen={openInfo} />
     </div>
   )
 }
 
-export default App  
+export default App 

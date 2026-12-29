@@ -66,4 +66,149 @@
   .login-photo {
     height: 120px;
   }
-}  
+}
+
+/* ---- a wider page ----
+   index.css keeps the content in a 1040px column, which leaves wide empty
+   margins on a big screen. These rules (loaded after index.css) let the
+   column grow to 1400px. The banner, menu, page and footer all use .wrap,
+   so they stay lined up on the same edges. */
+
+.wrap {
+  max-width: 1400px;
+  padding-left: clamp(16px, 3vw, 40px);
+  padding-right: clamp(16px, 3vw, 40px);
+}
+
+.map {
+  height: clamp(460px, 62vh, 680px);
+}
+
+/* ---- photos between the page and the footer ---- */
+
+.gallery {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.gallery-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: clamp(150px, 16vw, 230px);
+  overflow: hidden;
+  background-color: var(--surface-2);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.gallery-tile span {
+  width: 100%;
+  padding: 28px 16px 12px;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 60%);
+  background: linear-gradient(180deg, transparent, rgb(4 14 22 / 70%));
+}
+
+@media (prefers-color-scheme: dark) {
+  .gallery-tile {
+    filter: brightness(0.85);
+  }
+}
+
+/* ---- footer with a photo behind it ---- */
+
+.site-footer.has-photo {
+  position: relative;
+  color: rgb(255 255 255 / 85%);
+  background-color: var(--sky-1);
+  background-position: center 60%;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border-top: 0;
+}
+
+.site-footer.has-photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(4 14 22 / 78%);
+}
+
+.site-footer.has-photo .footer-inner {
+  position: relative; /* above the dark layer */
+}
+
+.site-footer.has-photo .footer-brand strong,
+.site-footer.has-photo .footer-link {
+  color: #fff;
+}
+
+.site-footer.has-photo .footer-link:hover,
+.site-footer.has-photo .footer-link[aria-current='page'] {
+  border-bottom-color: var(--orange);
+}
+
+.site-footer.has-photo .footer-note {
+  border-top-color: rgb(255 255 255 / 25%);
+}
+
+@media (max-width: 520px) {
+  .gallery-tile {
+    height: 140px;
+  }
+}
+
+/* ---- a form with a photo beside it ----
+   The form keeps its width on the left; the photo takes the rest of the
+   row and stretches to the same height as the form. */
+
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+  margin-top: 12px;
+}
+
+/* the form is the first thing in the row: its own top margin is not needed */
+.form-row > :first-child {
+  margin-top: 0;
+}
+
+.side-photo {
+  min-height: 240px;
+  background-color: var(--surface-2);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-color-scheme: dark) {
+  .side-photo {
+    filter: brightness(0.85);
+  }
+}
+
+/* On a phone there is no room beside the form, so the photo drops
+   underneath it as a short strip. */
+@media (max-width: 820px) {
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side-photo {
+    min-height: 140px;
+  }
+} 
