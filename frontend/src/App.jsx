@@ -7,6 +7,7 @@ import Footer from './Footer.jsx'
 import Gate from './Gate.jsx'
 import InfoPage from './InfoPages.jsx'
 import Login from './Login.jsx'
+import { HeroScene, PageStrip } from './Photo.jsx'
 import PortMap from './PortMap.jsx'
 
 // The pages in the menu bar. To add a page later: add a line here
@@ -98,10 +99,11 @@ function App() {
             </button>
           )}
         </div>
-        {/* the picture has its own band, so the title never sits on top of it */}
-        <div className="hero-scene">
+        {/* The picture has its own band. With a photo in public/images the photo
+            fills the banner; without one the drawn scene is shown. */}
+        <HeroScene>
           <PortScene />
-        </div>
+        </HeroScene>
       </header>
 
       {token && (
@@ -131,6 +133,7 @@ function App() {
           <InfoPage id={info} onBack={() => setInfo(null)} />
         ) : token ? (
           <>
+            <PageStrip key={page} slot={page} />
             <div className="page-head">
               <span className="page-icon">
                 <Icon name={currentPage.icon} />
@@ -163,4 +166,4 @@ function App() {
   )
 }
 
-export default App 
+export default App  

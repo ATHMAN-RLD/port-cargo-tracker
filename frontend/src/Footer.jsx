@@ -1,8 +1,10 @@
+import { photoCredits } from './Photo.jsx'
 import './footer.css'
 
 // The strip at the bottom of every page. The three links do not go to other
 // web addresses: they ask the app to show a page (see InfoPages.jsx).
 function Footer({ current, onOpen }) {
+  const credits = photoCredits()
   const links = [
     { id: 'contact', label: 'Contact' },
     { id: 'terms', label: 'Terms of use' },
@@ -37,10 +39,11 @@ function Footer({ current, onOpen }) {
         <p className="footer-note">
           For information only. Times and amounts come from the data entered in
           this system. Map data &copy; OpenStreetMap contributors.
+          {credits.length > 0 && <> Photos: {credits.join('; ')}.</>}
         </p>
       </div>
     </footer>
   )
 }
 
-export default Footer 
+export default Footer  

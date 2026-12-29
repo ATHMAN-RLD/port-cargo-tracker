@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { login } from './api.js'
+import { LoginPhoto } from './Photo.jsx'
 
 function Login({ onLogin }) {
   const [username, setUsername] = useState('')
@@ -22,6 +23,8 @@ function Login({ onLogin }) {
 
   return (
     <form className="card login" onSubmit={handleSubmit}>
+      {/* a photo across the top of the card, if public/images has one */}
+      <LoginPhoto />
       <h2>Log in</h2>
       <p className="login-lead">Sign in to manage berths, containers and the gate.</p>
 
