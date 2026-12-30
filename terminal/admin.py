@@ -3,7 +3,10 @@ from django.contrib import admin
 from .models import (
     Berth,
     Container,
+    BillingSettings,
     GateEvent,
+    Invoice,
+    Payment,
     Tariff,
     Vessel,
     VesselCall,
@@ -62,4 +65,68 @@ class GateEventAdmin(admin.ModelAdmin):
 
 @admin.register(Tariff)
 class TariffAdmin(admin.ModelAdmin):
-    list_display = ("size_ft", "free_days", "daily_rate_kes") 
+    list_display = ("size_ft", "free_days", "daily_rate_kes")
+
+
+@admin.register(BillingSettings)
+class BillingSettingsAdmin(admin.ModelAdmin):
+    list_display = (
+        "berth_hire_per_metre_day_kes",
+        "port_dues_per_metre_kes",
+        "pilotage_towage_kes",
+        "tax_name",
+        "tax_rate_percent",
+    )
+
+    def has_add_permission(self, request):
+        # One row only: edit the existing one.
+        return not BillingSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class InvoiceLineInline(admin.TabularInline):
+    model = Invoice.lines.rel.related_model
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(admin.ModelAdmin):
+    """Invoices are a record: look, do not edit."""
+
+    list_display = ("number", "vessel_call", "issued_at", "subtotal_kes", "tax_kes", "total_kes")
+    inlines = [InvoiceLineInline]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    """Payments are a record: look, do not edit. (Simulated payments only.)"""
+
+    list_display = ("reference", "invoice", "method", "amount_kes", "status", "completed_at")
+    list_filter = ("status", "method")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False 

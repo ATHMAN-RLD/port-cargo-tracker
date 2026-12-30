@@ -1,0 +1,203 @@
+/* The Invoices page: a list of invoices, each opening into an invoice.
+   Colours come from the variables in index.css (light and dark themes). */
+
+.invoice-list {
+  display: grid;
+  /* minmax(0, 1fr): the column may be narrower than the table inside it,
+     which then scrolls sideways by itself instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.invoice-item {
+  padding: 14px 18px;
+}
+
+.invoice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.invoice-number {
+  font-weight: 700;
+}
+
+.invoice-vessel {
+  flex: 1;
+  min-width: 140px;
+}
+
+.invoice-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice-doc {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.invoice-demo {
+  margin: 0 0 14px;
+}
+
+.invoice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.invoice-head h3 {
+  margin: 0;
+}
+
+.invoice-head .hint {
+  margin: 2px 0 0;
+}
+
+.invoice-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 12px 0 16px;
+  font-size: 0.92rem;
+}
+
+.invoice-facts dt {
+  color: var(--muted);
+}
+
+.invoice-facts dd {
+  margin: 0;
+}
+
+.invoice-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.invoice-table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+}
+
+.invoice-table tfoot tr:first-child td {
+  border-top: 2px solid var(--line);
+}
+
+.invoice-table tfoot td:first-child {
+  text-align: right;
+}
+
+.invoice-table .invoice-total td {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+/* ---- paying ---- */
+
+.badge.paid {
+  color: var(--alongside-text);
+  background: var(--alongside-bg);
+}
+
+.badge.pending {
+  color: var(--expected-text);
+  background: var(--expected-bg);
+}
+
+.badge.unpaid {
+  color: var(--gate-out-text);
+  background: var(--gate-out-bg);
+}
+
+.pay-panel {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.pay-panel h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+
+.pay-form {
+  max-width: 360px;
+}
+
+.pay-form button.primary {
+  margin-top: 16px;
+}
+
+.pay-form .notice p,
+.pay-panel .notice p {
+  margin: 0;
+}
+
+.sim-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.sim-box .hint {
+  margin: 0 0 8px;
+}
+
+.sim-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pay-history {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.pay-history li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+/* Printing: only the invoice that was asked for, on plain white paper. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .invoice-doc.print-this,
+  .invoice-doc.print-this * {
+    visibility: visible;
+  }
+  .invoice-doc.print-this {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: #000;
+    background: #fff;
+  }
+  .invoice-doc.print-this .no-print {
+    display: none;
+  }
+} 

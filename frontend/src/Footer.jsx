@@ -1,4 +1,4 @@
-import { photoCredits, usePhoto } from './Photo.jsx'
+import { photoCredits, usePhoto } from './photoUtils.js'
 import './footer.css'
 
 // The strip at the bottom of every page. The three links do not go to other

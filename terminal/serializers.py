@@ -8,11 +8,15 @@ from .models import (
     Berth,
     Container,
     GateEvent,
+    Invoice,
+    InvoiceLine,
+    Payment,
     Tariff,
     Vessel,
     VesselCall,
     YardSlot,
 )
+from .photos import validate_photo
 
 
 class CleanedModelSerializer(serializers.ModelSerializer):
@@ -39,9 +43,31 @@ class CleanedModelSerializer(serializers.ModelSerializer):
 
 
 class VesselSerializer(serializers.ModelSerializer):
+    # The photo is sent as a web address the browser can show, or null.
+    # (Uploading goes through VesselPhotoSerializer below, not through here.)
+    photo_url = serializers.SerializerMethodField()
+
     class Meta:
         model = Vessel
-        fields = "__all__"
+        fields = [
+            "id",
+            "imo_number",
+            "mmsi",
+            "name",
+            "flag",
+            "length_m",
+            "draft_m",
+            "photo_url",
+        ]
+
+    def get_photo_url(self, obj):
+        return obj.photo.url if obj.photo else None
+
+
+class VesselPhotoSerializer(serializers.Serializer):
+    """The upload: one picture, checked by the same rules as the admin."""
+
+    photo = serializers.ImageField(validators=[validate_photo])
 
 
 class BerthSerializer(serializers.ModelSerializer):
@@ -111,4 +137,59 @@ class GateEventSerializer(CleanedModelSerializer):
     class Meta:
         model = GateEvent
         fields = "__all__"
-        read_only_fields = ("timestamp",)  
+        read_only_fields = ("timestamp",)
+
+
+class InvoiceLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InvoiceLine
+        fields = ["id", "description", "quantity", "unit", "unit_price_kes", "amount_kes"]
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    phone = serializers.CharField(source="phone_masked", read_only=True)
+    invoice_number = serializers.CharField(source="invoice.number", read_only=True)
+
+    class Meta:
+        model = Payment
+        fields = [
+            "id", "invoice", "invoice_number", "reference", "method", "phone",
+            "amount_kes", "status", "receipt", "failure_reason",
+            "created_at", "completed_at",
+        ]
+
+
+class PayRequestSerializer(serializers.Serializer):
+    """What the browser may send to pay: the method and a phone number.
+
+    There is deliberately no amount: the server takes it from the invoice.
+    """
+
+    method = serializers.ChoiceField(choices=Payment.Method.choices)
+    phone = serializers.CharField(required=False, allow_blank=True, max_length=20)
+
+
+class SimulateSerializer(serializers.Serializer):
+    outcome = serializers.ChoiceField(choices=["success", "failed", "cancelled"])
+
+
+class InvoiceSerializer(serializers.ModelSerializer):
+    number = serializers.CharField(read_only=True)
+    lines = InvoiceLineSerializer(many=True, read_only=True)
+    vessel_call = serializers.IntegerField(source="vessel_call_id", read_only=True)
+    vessel_name = serializers.CharField(source="vessel_call.vessel.name", read_only=True)
+    imo_number = serializers.CharField(source="vessel_call.vessel.imo_number", read_only=True)
+    berth_name = serializers.CharField(source="vessel_call.berth.name", read_only=True, default=None)
+    arrived = serializers.DateTimeField(source="vessel_call.ata", read_only=True)
+    departed = serializers.DateTimeField(source="vessel_call.atd", read_only=True)
+    payment_status = serializers.CharField(read_only=True)
+    payments = PaymentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "id", "number", "vessel_call", "vessel_name", "imo_number",
+            "berth_name", "arrived", "departed", "issued_at", "lines",
+            "subtotal_kes", "tax_name", "tax_rate_percent", "tax_kes", "total_kes",
+            "payment_status", "payments",
+        ] 

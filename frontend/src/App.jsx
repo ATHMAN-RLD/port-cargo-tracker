@@ -6,9 +6,11 @@ import Containers from './Containers.jsx'
 import Footer from './Footer.jsx'
 import Gate from './Gate.jsx'
 import InfoPage from './InfoPages.jsx'
+import Invoices, { InvoiceIcon } from './Invoices.jsx'
 import Login from './Login.jsx'
 import { BesideForm, Gallery, HeroScene, PageBackdrop, PageStrip } from './Photo.jsx'
 import PortMap from './PortMap.jsx'
+import Vessels, { ShipIcon } from './Vessels.jsx'
 
 // The pages in the menu bar. To add a page later: add a line here
 // and one more case below.
@@ -26,6 +28,18 @@ const PAGES = [
     subtitle: 'Which vessel is at which berth, and when.',
   },
   {
+    id: 'vessels',
+    label: 'Vessels',
+    icon: 'ship',
+    subtitle: 'The ships that call at the port, with their photos.',
+  },
+  {
+    id: 'invoices',
+    label: 'Invoices',
+    icon: 'invoice',
+    subtitle: 'What each vessel owes after its visit: charges, tax and total.',
+  },
+  {
     id: 'gate',
     label: 'Gate',
     icon: 'gate',
@@ -38,6 +52,13 @@ const PAGES = [
     subtitle: 'Where the berths are, and which ones have a vessel alongside.',
   },
 ]
+
+// 'ship' and 'invoice' are drawn by their own pages; the others come from Art.jsx.
+function PageIcon({ name }) {
+  if (name === 'ship') return <ShipIcon />
+  if (name === 'invoice') return <InvoiceIcon />
+  return <Icon name={name} />
+}
 
 function App() {
   // The token is the proof of login. No token means show the login page.
@@ -120,7 +141,7 @@ function App() {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => openTab(item.id)}
                 >
-                  <Icon name={item.icon} />
+                  <PageIcon name={item.icon} />
                   {item.label}
                 </button>
               )
@@ -137,7 +158,7 @@ function App() {
             <PageStrip key={page} slot={page} />
             <div className="page-head">
               <span className="page-icon">
-                <Icon name={currentPage.icon} />
+                <PageIcon name={currentPage.icon} />
               </span>
               <div>
                 <h2>{currentPage.label}</h2>
@@ -149,6 +170,12 @@ function App() {
             )}
             {page === 'berths' && (
               <BerthSchedule token={token} onUnauthorized={handleLogout} />
+            )}
+            {page === 'vessels' && (
+              <Vessels token={token} onUnauthorized={handleLogout} />
+            )}
+            {page === 'invoices' && (
+              <Invoices token={token} onUnauthorized={handleLogout} />
             )}
             {page === 'gate' && (
               <BesideForm slot="gateSide">

@@ -23,6 +23,7 @@ export const PHOTOS = {
   berths: { file: 'ocean', credit: '' },
   gate: { file: 'truck', credit: '' },
   map: { file: 'port-aerial', credit: '' },
+  vessels: { file: 'ship', credit: '' },
 
   // the picture beside the Book a berth form (Berth schedule page)
   berthSide: { file: 'ocean', credit: '' },

@@ -41,7 +41,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'terminal',
-] 
+]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -121,6 +121,15 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
+# Uploaded files (vessel photos)
+# The files are saved in the "media" folder next to manage.py. That folder is
+# listed in .gitignore: uploads are data, not code, and must not go to GitHub.
+# MEDIA_URL starts with /api/ on purpose: the React dev server already
+# passes /api through to Django, so no extra proxy rule is needed.
+MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = '/api/media/'
+
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
@@ -138,7 +147,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-} 
+}
 
 # --- Database: PostgreSQL when configured in .env, otherwise SQLite ---
 import os
@@ -157,5 +166,4 @@ if os.environ.get("DB_NAME"):
             "HOST": os.environ.get("DB_HOST", "localhost"),
             "PORT": os.environ.get("DB_PORT", "5432"),
         }
-    }  
-
+    } 

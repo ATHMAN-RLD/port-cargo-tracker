@@ -106,6 +106,46 @@ export async function apiPost(path, body, token) {
   return response.json()
 }
 
+// Shared by the two functions below. A refused request becomes an error
+// that carries the server's explanation, like apiPost does.
+async function send(path, options, token) {
+  let response
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers: { Authorization: `Token ${token}` },
+    })
+  } catch {
+    throw new Error('Could not reach the server.')
+  }
+
+  if (!response.ok) {
+    let details = null
+    try {
+      details = await response.json()
+    } catch {
+      // the answer was not JSON: keep the plain message below
+    }
+    const error = new Error(`The server answered ${response.status}.`)
+    error.status = response.status
+    error.details = details
+    throw error
+  }
+  return response.json()
+}
+
+// Upload a file. The body is a FormData. No Content-Type header is set on
+// purpose: the browser adds it, including the boundary that separates the
+// parts. Setting it by hand would break the upload.
+export function apiUpload(path, formData, token) {
+  return send(path, { method: 'POST', body: formData }, token)
+}
+
+// DELETE something (for example a vessel's photo).
+export function apiDelete(path, token) {
+  return send(path, { method: 'DELETE' }, token)
+}
+
 // Names to show instead of the API's field names.
 const FIELD_LABELS = {
   container: 'Container',
@@ -116,6 +156,10 @@ const FIELD_LABELS = {
   berth: 'Berth',
   eta: 'Planned arrival',
   etd: 'Planned departure',
+  photo: 'Photo',
+  method: 'Payment method',
+  phone: 'Phone number',
+  outcome: 'Result',
 }
 
 // Turn a refused request into a list of sentences a person can read.
@@ -135,4 +179,4 @@ export function errorMessages(error) {
     }
   }
   return messages.length > 0 ? messages : [error.message]
-}  
+} 
