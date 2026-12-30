@@ -159,6 +159,9 @@ const FIELD_LABELS = {
   photo: 'Photo',
   method: 'Payment method',
   phone: 'Phone number',
+  card_brand: 'Card type',
+  cheque_number: 'Cheque number',
+  bank_name: 'Bank',
   outcome: 'Result',
 }
 

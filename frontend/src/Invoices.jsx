@@ -54,7 +54,23 @@ function quantity(value) {
 }
 
 const STATUS_TEXT = { PAID: 'Paid', PENDING: 'Payment pending', UNPAID: 'Unpaid' }
-const METHOD_TEXT = { MPESA: 'M-Pesa', CARD: 'Card' }
+const BRAND_TEXT = { VISA: 'Visa', MASTERCARD: 'Mastercard' }
+
+// "M-Pesa", "Card (Visa)" or "Cheque 123456 (KCB Bank)": how a payment is named.
+function methodText(payment) {
+  if (payment.method === 'MPESA') return 'M-Pesa'
+  if (payment.method === 'CARD') {
+    return `Card (${BRAND_TEXT[payment.card_brand] ?? 'unknown'})`
+  }
+  return `Cheque ${payment.cheque_number} (${payment.bank_name})`
+}
+
+// The wording of the three simulator buttons depends on what is being paid with.
+function simulatorLabels(method) {
+  return method === 'CHEQUE'
+    ? ['Cheque cleared', 'Cheque bounced', 'Cheque withdrawn']
+    : ['Customer paid', 'Payment failed', 'Customer cancelled']
+}
 const PAYMENT_STATUS_TEXT = {
   PENDING: 'Waiting',
   PAID: 'Paid',
@@ -73,6 +89,9 @@ function StatusBadge({ status }) {
 function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
   const [method, setMethod] = useState('MPESA')
   const [phone, setPhone] = useState('')
+  const [brand, setBrand] = useState('VISA')
+  const [chequeNumber, setChequeNumber] = useState('')
+  const [bankName, setBankName] = useState('')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState([])
 
@@ -99,7 +118,12 @@ function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
 
   function handlePay(event) {
     event.preventDefault()
-    const body = method === 'MPESA' ? { method, phone } : { method }
+    let body = { method }
+    if (method === 'MPESA') body = { method, phone }
+    if (method === 'CARD') body = { method, card_brand: brand }
+    if (method === 'CHEQUE') {
+      body = { method, cheque_number: chequeNumber, bank_name: bankName }
+    }
     run(() => apiPost(`/api/invoices/${invoice.id}/pay/`, body, token))
   }
 
@@ -115,7 +139,7 @@ function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
 
       {status === 'PAID' && paid && (
         <p className="notice no-print">
-          Paid {kes(paid.amount_kes)} by {METHOD_TEXT[paid.method]} on{' '}
+          Paid {kes(paid.amount_kes)} by {methodText(paid)} on{' '}
           {when(paid.completed_at)}. Receipt <span className="mono">{paid.receipt}</span>{' '}
           (simulated).
         </p>
@@ -124,10 +148,11 @@ function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
       {status === 'PENDING' && waiting && (
         <div className="no-print">
           <p className="notice">
-            Waiting for the payment of {kes(waiting.amount_kes)} by{' '}
-            {METHOD_TEXT[waiting.method]}
-            {waiting.phone ? ` (${waiting.phone})` : ''}. Reference{' '}
-            <span className="mono">{waiting.reference}</span>.
+            {waiting.method === 'CHEQUE'
+              ? `Cheque received for ${kes(waiting.amount_kes)}. It counts as paid only when the bank clears it.`
+              : `Waiting for the payment of ${kes(waiting.amount_kes)} by ${methodText(waiting)}${waiting.phone ? ` (${waiting.phone})` : ''}.`}{' '}
+            {waiting.method === 'CHEQUE' ? `${methodText(waiting)}. ` : ''}
+            Reference <span className="mono">{waiting.reference}</span>.
           </p>
           <div className="sim-box">
             <p className="hint">
@@ -135,15 +160,17 @@ function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
               result. Choose it here instead:
             </p>
             <div className="sim-buttons">
-              <button type="button" className="small" disabled={busy} onClick={() => simulate('success')}>
-                Customer paid
-              </button>
-              <button type="button" className="small" disabled={busy} onClick={() => simulate('failed')}>
-                Payment failed
-              </button>
-              <button type="button" className="small" disabled={busy} onClick={() => simulate('cancelled')}>
-                Customer cancelled
-              </button>
+              {['success', 'failed', 'cancelled'].map((outcome, index) => (
+                <button
+                  key={outcome}
+                  type="button"
+                  className="small"
+                  disabled={busy}
+                  onClick={() => simulate(outcome)}
+                >
+                  {simulatorLabels(waiting.method)[index]}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -162,10 +189,11 @@ function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
             onChange={(event) => setMethod(event.target.value)}
           >
             <option value="MPESA">M-Pesa</option>
-            <option value="CARD">Card</option>
+            <option value="CARD">Card (Visa or Mastercard)</option>
+            <option value="CHEQUE">Cheque</option>
           </select>
 
-          {method === 'MPESA' ? (
+          {method === 'MPESA' && (
             <>
               <label htmlFor={`phone-${invoice.id}`}>M-Pesa phone number</label>
               <input
@@ -178,11 +206,52 @@ function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
                 onChange={(event) => setPhone(event.target.value)}
               />
             </>
-          ) : (
-            <p className="hint">
-              No card details are asked for here. With a real provider, you would
-              type them on the provider&apos;s own secure page, never on this one.
-            </p>
+          )}
+
+          {method === 'CARD' && (
+            <>
+              <label htmlFor={`brand-${invoice.id}`}>Card type</label>
+              <select
+                id={`brand-${invoice.id}`}
+                value={brand}
+                onChange={(event) => setBrand(event.target.value)}
+              >
+                <option value="VISA">Visa</option>
+                <option value="MASTERCARD">Mastercard</option>
+              </select>
+              <p className="hint">
+                No card number is asked for here. With a real provider, you would
+                type it on the provider&apos;s own secure page, never on this one.
+              </p>
+            </>
+          )}
+
+          {method === 'CHEQUE' && (
+            <>
+              <label htmlFor={`cheque-${invoice.id}`}>Cheque number</label>
+              <input
+                id={`cheque-${invoice.id}`}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="123456"
+                value={chequeNumber}
+                onChange={(event) => setChequeNumber(event.target.value)}
+              />
+              <label htmlFor={`bank-${invoice.id}`}>Bank on the cheque</label>
+              <input
+                id={`bank-${invoice.id}`}
+                type="text"
+                autoComplete="off"
+                placeholder="KCB Bank"
+                value={bankName}
+                onChange={(event) => setBankName(event.target.value)}
+              />
+              <p className="hint">
+                A cheque is not instant. It is recorded now and counts as paid only
+                after the bank clears it.
+              </p>
+            </>
           )}
 
           {errors.length > 0 && (
@@ -194,7 +263,11 @@ function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
           )}
 
           <button type="submit" className="primary" disabled={busy}>
-            {busy ? 'Starting...' : `Pay ${kes(invoice.total_kes)}`}
+            {busy
+              ? 'Working...'
+              : method === 'CHEQUE'
+                ? `Record cheque for ${kes(invoice.total_kes)}`
+                : `Pay ${kes(invoice.total_kes)}`}
           </button>
         </form>
       )}
@@ -212,7 +285,7 @@ function PaymentPanel({ invoice, token, onUnauthorized, onChanged }) {
           {invoice.payments.map((payment) => (
             <li key={payment.id}>
               <span className="mono">{payment.reference}</span>
-              <span>{METHOD_TEXT[payment.method]}</span>
+              <span>{methodText(payment)}</span>
               <span>{kes(payment.amount_kes)}</span>
               <span>{PAYMENT_STATUS_TEXT[payment.status]}</span>
               <span className="hint">{when(payment.completed_at ?? payment.created_at)}</span>

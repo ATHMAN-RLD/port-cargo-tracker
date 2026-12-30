@@ -43,7 +43,7 @@ class PaymentFlowTests(TestCase):
         self.assertEqual(self.invoice.payment_status, "PENDING")
 
     def test_success_marks_paid_with_receipt(self):
-        payment = Payment.start(self.invoice, "CARD")
+        payment = Payment.start(self.invoice, "CARD", card_brand="VISA")
         payment.complete("success")
         self.assertEqual(payment.status, Payment.Status.PAID)
         self.assertTrue(payment.receipt.startswith("SIM"))
@@ -53,7 +53,7 @@ class PaymentFlowTests(TestCase):
 
     def test_failed_and_cancelled_allow_a_new_attempt(self):
         for outcome, status in (("failed", "FAILED"), ("cancelled", "CANCELLED")):
-            payment = Payment.start(self.invoice, "CARD")
+            payment = Payment.start(self.invoice, "CARD", card_brand="VISA")
             payment.complete(outcome)
             self.assertEqual(payment.status, status)
             self.assertEqual(payment.receipt, "")
@@ -61,21 +61,21 @@ class PaymentFlowTests(TestCase):
             self.assertEqual(
                 Invoice.objects.get(pk=self.invoice.pk).payment_status, "UNPAID"
             )
-        Payment.start(self.invoice, "CARD")  # a third attempt is allowed
+        Payment.start(self.invoice, "CARD", card_brand="VISA")  # a third attempt is allowed
 
     def test_second_waiting_payment_refused(self):
-        Payment.start(self.invoice, "CARD")
+        Payment.start(self.invoice, "CARD", card_brand="VISA")
         with self.assertRaisesMessage(ValidationError, "already waiting"):
-            Payment.start(self.invoice, "CARD")
+            Payment.start(self.invoice, "CARD", card_brand="VISA")
         self.assertEqual(Payment.objects.count(), 1)
 
     def test_paid_invoice_cannot_be_paid_again(self):
-        Payment.start(self.invoice, "CARD").complete("success")
+        Payment.start(self.invoice, "CARD", card_brand="VISA").complete("success")
         with self.assertRaisesMessage(ValidationError, "already paid"):
-            Payment.start(self.invoice, "CARD")
+            Payment.start(self.invoice, "CARD", card_brand="VISA")
 
     def test_result_can_only_arrive_once(self):
-        payment = Payment.start(self.invoice, "CARD")
+        payment = Payment.start(self.invoice, "CARD", card_brand="VISA")
         payment.complete("success")
         with self.assertRaisesMessage(ValidationError, "already been completed"):
             payment.complete("failed")
@@ -85,9 +85,13 @@ class PaymentFlowTests(TestCase):
     def test_bad_inputs(self):
         with self.assertRaises(ValidationError):
             Payment.start(self.invoice, "CASH")
+        with self.assertRaisesMessage(ValidationError, "Visa or Mastercard"):
+            Payment.start(self.invoice, "CARD")
+        with self.assertRaisesMessage(ValidationError, "Visa or Mastercard"):
+            Payment.start(self.invoice, "CARD", card_brand="AMEX")
         with self.assertRaisesMessage(ValidationError, "Kenyan mobile"):
             Payment.start(self.invoice, "MPESA", "123")
-        payment = Payment.start(self.invoice, "CARD")
+        payment = Payment.start(self.invoice, "CARD", card_brand="VISA")
         with self.assertRaises(ValidationError):
             payment.complete("maybe")
         self.assertEqual(Payment.objects.count(), 1)
@@ -100,16 +104,70 @@ class PaymentFlowTests(TestCase):
         zero = make_call(depart=True).invoice
         self.assertEqual(zero.total_kes, Decimal("0.00"))
         with self.assertRaisesMessage(ValidationError, "nothing to pay"):
-            Payment.start(zero, "CARD")
+            Payment.start(zero, "CARD", card_brand="VISA")
 
     def test_database_refuses_two_paid_payments(self):
         from django.db import IntegrityError, transaction
-        Payment.start(self.invoice, "CARD").complete("success")
+        Payment.start(self.invoice, "CARD", card_brand="VISA").complete("success")
         with self.assertRaises(IntegrityError), transaction.atomic():
             Payment.objects.create(
                 invoice=self.invoice, reference="X1", method="CARD",
                 amount_kes=1, status="PAID",
             )
+
+
+class CardAndChequeTests(TestCase):
+    def setUp(self):
+        BillingSettings.objects.create()
+        self.invoice = make_call(depart=True).invoice
+
+    def test_card_keeps_only_the_brand(self):
+        for brand in ("VISA", "MASTERCARD"):
+            payment = Payment.start(self.invoice, "CARD", card_brand=brand,
+                                    phone="0712345678", cheque_number="123456",
+                                    bank_name="KCB")
+            self.assertEqual(payment.card_brand, brand)
+            self.assertEqual((payment.phone, payment.cheque_number, payment.bank_name),
+                             ("", "", ""))
+            payment.complete("failed")
+
+    def test_cheque_is_recorded_and_waits_to_clear(self):
+        payment = Payment.start(self.invoice, "CHEQUE", cheque_number=" 123 456 ",
+                                bank_name="  KCB Bank  ")
+        self.assertEqual(payment.status, Payment.Status.PENDING)
+        self.assertEqual(payment.cheque_number, "123456")
+        self.assertEqual(payment.bank_name, "KCB Bank")
+        self.assertEqual(payment.amount_kes, self.invoice.total_kes)
+        self.assertEqual(Invoice.objects.get(pk=self.invoice.pk).payment_status, "PENDING")
+
+    def test_cheque_cleared_marks_paid(self):
+        payment = Payment.start(self.invoice, "CHEQUE", cheque_number="123456", bank_name="KCB")
+        payment.complete("success")
+        self.assertEqual(payment.status, Payment.Status.PAID)
+        self.assertTrue(payment.receipt)
+
+    def test_cheque_bounce_and_withdrawal_have_their_own_reason(self):
+        payment = Payment.start(self.invoice, "CHEQUE", cheque_number="123456", bank_name="KCB")
+        payment.complete("failed")
+        self.assertEqual(payment.failure_reason, "The cheque bounced (simulated).")
+        payment = Payment.start(self.invoice, "CHEQUE", cheque_number="123457", bank_name="KCB")
+        payment.complete("cancelled")
+        self.assertIn("withdrawn", payment.failure_reason)
+        Payment.start(self.invoice, "CHEQUE", cheque_number="123458", bank_name="KCB")  # new attempt allowed
+
+    def test_cheque_details_are_checked(self):
+        for number in ("", "12", "abcdef", "1234567890123", "12-34-56"):
+            with self.assertRaisesMessage(ValidationError, "cheque number"):
+                Payment.start(self.invoice, "CHEQUE", cheque_number=number, bank_name="KCB")
+        for bank in ("", " ", "K", "x" * 61):
+            with self.assertRaisesMessage(ValidationError, "name of the bank"):
+                Payment.start(self.invoice, "CHEQUE", cheque_number="123456", bank_name=bank)
+        self.assertEqual(Payment.objects.count(), 0)
+
+    def test_second_cheque_while_one_waits_is_refused(self):
+        Payment.start(self.invoice, "CHEQUE", cheque_number="123456", bank_name="KCB")
+        with self.assertRaisesMessage(ValidationError, "already waiting"):
+            Payment.start(self.invoice, "CARD", card_brand="VISA")
 
 
 class PaymentApiTests(TestCase):
@@ -141,7 +199,7 @@ class PaymentApiTests(TestCase):
 
     def test_browser_cannot_choose_the_amount(self):
         response = self.client.post(
-            self.pay_url, {"method": "CARD", "amount_kes": "1.00"}, format="json"
+            self.pay_url, {"method": "CARD", "card_brand": "VISA", "amount_kes": "1.00"}, format="json"
         )
         self.assertEqual(response.status_code, 201)
         payment = Payment.objects.get()
@@ -157,9 +215,30 @@ class PaymentApiTests(TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertEqual(Payment.objects.count(), 0)
 
+    def test_card_and_cheque_through_the_api(self):
+        bad = self.client.post(self.pay_url, {"method": "CARD"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("Visa or Mastercard", str(bad.json()))
+        bad = self.client.post(self.pay_url, {"method": "CARD", "card_brand": "DISCOVER"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        bad = self.client.post(self.pay_url, {"method": "CHEQUE", "cheque_number": "12"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(Payment.objects.count(), 0)
+        ok = self.client.post(
+            self.pay_url,
+            {"method": "CHEQUE", "cheque_number": "123456", "bank_name": "KCB Bank"},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, 201)
+        payment = ok.json()["payments"][0]
+        self.assertEqual(payment["method"], "CHEQUE")
+        self.assertEqual(payment["cheque_number"], "123456")
+        self.assertEqual(payment["bank_name"], "KCB Bank")
+        self.assertEqual(ok.json()["payment_status"], "PENDING")
+
     def test_second_click_is_refused(self):
-        self.client.post(self.pay_url, {"method": "CARD"}, format="json")
-        again = self.client.post(self.pay_url, {"method": "CARD"}, format="json")
+        self.client.post(self.pay_url, {"method": "CARD", "card_brand": "VISA"}, format="json")
+        again = self.client.post(self.pay_url, {"method": "CARD", "card_brand": "VISA"}, format="json")
         self.assertEqual(again.status_code, 400)
         self.assertIn("already waiting", str(again.json()))
 
@@ -169,7 +248,7 @@ class PaymentApiTests(TestCase):
         )
 
     def test_simulate_success_then_invoice_is_paid(self):
-        self.client.post(self.pay_url, {"method": "CARD"}, format="json")
+        self.client.post(self.pay_url, {"method": "CARD", "card_brand": "VISA"}, format="json")
         payment = Payment.objects.get()
         r = self.client.post(f"/api/payments/{payment.pk}/simulate/", {"outcome": "success"}, format="json")
         self.assertEqual(r.status_code, 200)
@@ -182,14 +261,14 @@ class PaymentApiTests(TestCase):
         self.assertEqual(again.status_code, 400)
 
     def test_simulate_bad_outcome(self):
-        self.client.post(self.pay_url, {"method": "CARD"}, format="json")
+        self.client.post(self.pay_url, {"method": "CARD", "card_brand": "VISA"}, format="json")
         payment = Payment.objects.get()
         r = self.client.post(f"/api/payments/{payment.pk}/simulate/", {"outcome": "maybe"}, format="json")
         self.assertEqual(r.status_code, 400)
 
     @override_settings(PAYMENT_SIMULATOR=False)
     def test_simulator_can_be_switched_off(self):
-        self.client.post(self.pay_url, {"method": "CARD"}, format="json")
+        self.client.post(self.pay_url, {"method": "CARD", "card_brand": "VISA"}, format="json")
         payment = Payment.objects.get()
         r = self.client.post(f"/api/payments/{payment.pk}/simulate/", {"outcome": "success"}, format="json")
         self.assertEqual(r.status_code, 404)
@@ -197,7 +276,7 @@ class PaymentApiTests(TestCase):
         self.assertEqual(payment.status, "PENDING")
 
     def test_payments_are_read_only_through_the_api(self):
-        self.client.post(self.pay_url, {"method": "CARD"}, format="json")
+        self.client.post(self.pay_url, {"method": "CARD", "card_brand": "VISA"}, format="json")
         payment = Payment.objects.get()
         self.assertEqual(self.client.post("/api/payments/", {}, format="json").status_code, 405)
         self.assertEqual(

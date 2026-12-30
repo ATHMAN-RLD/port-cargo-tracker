@@ -531,6 +531,11 @@ class Payment(models.Model):
     class Method(models.TextChoices):
         MPESA = "MPESA", "M-Pesa"
         CARD = "CARD", "Card"
+        CHEQUE = "CHEQUE", "Cheque"
+
+    class CardBrand(models.TextChoices):
+        VISA = "VISA", "Visa"
+        MASTERCARD = "MASTERCARD", "Mastercard"
 
     class Status(models.TextChoices):
         PENDING = "PENDING", "Waiting for payment"
@@ -544,6 +549,14 @@ class Payment(models.Model):
     reference = models.CharField(max_length=40, unique=True)  # our own, sent to the provider
     method = models.CharField(max_length=10, choices=Method.choices)
     phone = models.CharField(max_length=12, blank=True)  # M-Pesa only
+    # Card: only the kind of card. NO card number is ever asked for or stored.
+    card_brand = models.CharField(
+        max_length=12, choices=CardBrand.choices, blank=True
+    )
+    # Cheque: written down by the clerk who received it. It stays PENDING
+    # until the bank clears it (or it bounces).
+    cheque_number = models.CharField(max_length=12, blank=True)
+    bank_name = models.CharField(max_length=60, blank=True)
     amount_kes = models.DecimalField(max_digits=12, decimal_places=2)
     status = models.CharField(
         max_length=10, choices=Status.choices, default=Status.PENDING
@@ -579,17 +592,37 @@ class Payment(models.Model):
         return f"{self.phone[:4]}****{self.phone[-3:]}" if self.phone else ""
 
     @classmethod
-    def start(cls, invoice, method, phone=""):
-        """Begin paying `invoice`. Raises ValidationError with a clear message."""
+    def start(cls, invoice, method, phone="", card_brand="",
+              cheque_number="", bank_name=""):
+        """Begin paying `invoice`. Raises ValidationError with a clear message.
+
+        Only the details that belong to the chosen method are kept.
+        """
         if method not in cls.Method.values:
-            raise ValidationError("Choose M-Pesa or Card.")
+            raise ValidationError("Choose M-Pesa, Card or Cheque.")
         normalized = ""
+        brand = ""
+        number = ""
+        bank = ""
         if method == cls.Method.MPESA:
             normalized = normalize_phone(phone)
             if normalized is None:
                 raise ValidationError(
                     "Enter a Kenyan mobile number, like 0712 345 678."
                 )
+        elif method == cls.Method.CARD:
+            if card_brand not in cls.CardBrand.values:
+                raise ValidationError("Choose Visa or Mastercard.")
+            brand = card_brand
+        else:  # cheque
+            number = re.sub(r"\s", "", cheque_number or "")
+            if not re.fullmatch(r"\d{4,12}", number):
+                raise ValidationError(
+                    "Enter the cheque number (digits only, 4 to 12 of them)."
+                )
+            bank = (bank_name or "").strip()
+            if not 2 <= len(bank) <= 60:
+                raise ValidationError("Enter the name of the bank on the cheque.")
         with transaction.atomic():
             # Lock the invoice so two clicks cannot both start a payment.
             invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
@@ -608,6 +641,9 @@ class Payment(models.Model):
                     reference=f"PCT-{invoice.pk}-{uuid.uuid4().hex[:8].upper()}",
                     method=method,
                     phone=normalized,
+                    card_brand=brand,
+                    cheque_number=number,
+                    bank_name=bank,
                     amount_kes=invoice.total_kes,  # decided here, on the server
                 )
             except IntegrityError:
@@ -620,10 +656,19 @@ class Payment(models.Model):
 
         Only a waiting payment can be completed, and only once.
         """
+        cheque = self.method == self.Method.CHEQUE
         outcomes = {
             "success": (self.Status.PAID, ""),
-            "failed": (self.Status.FAILED, "The payment failed (simulated)."),
-            "cancelled": (self.Status.CANCELLED, "The customer cancelled (simulated)."),
+            "failed": (
+                self.Status.FAILED,
+                "The cheque bounced (simulated)." if cheque
+                else "The payment failed (simulated).",
+            ),
+            "cancelled": (
+                self.Status.CANCELLED,
+                "The cheque was withdrawn (simulated)." if cheque
+                else "The customer cancelled (simulated).",
+            ),
         }
         if outcome not in outcomes:
             raise ValidationError("The outcome must be success, failed or cancelled.")

@@ -154,6 +154,7 @@ class PaymentSerializer(serializers.ModelSerializer):
         model = Payment
         fields = [
             "id", "invoice", "invoice_number", "reference", "method", "phone",
+            "card_brand", "cheque_number", "bank_name",
             "amount_kes", "status", "receipt", "failure_reason",
             "created_at", "completed_at",
         ]
@@ -167,6 +168,13 @@ class PayRequestSerializer(serializers.Serializer):
 
     method = serializers.ChoiceField(choices=Payment.Method.choices)
     phone = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    card_brand = serializers.ChoiceField(
+        choices=Payment.CardBrand.choices, required=False, allow_blank=True
+    )
+    cheque_number = serializers.CharField(
+        required=False, allow_blank=True, max_length=30
+    )
+    bank_name = serializers.CharField(required=False, allow_blank=True, max_length=80)
 
 
 class SimulateSerializer(serializers.Serializer):

@@ -151,10 +151,14 @@ class InvoiceViewSet(viewsets.ReadOnlyModelViewSet):
         data = PayRequestSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         try:
+            details = data.validated_data
             Payment.start(
                 invoice,
-                data.validated_data["method"],
-                data.validated_data.get("phone", ""),
+                details["method"],
+                phone=details.get("phone", ""),
+                card_brand=details.get("card_brand", ""),
+                cheque_number=details.get("cheque_number", ""),
+                bank_name=details.get("bank_name", ""),
             )
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"non_field_errors": exc.messages})
